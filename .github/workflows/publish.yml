@@ -83,11 +83,18 @@ jobs:
           APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
 
+      - name: verify signing identity
+        run: |
+          set -euo pipefail
+          security find-identity -v "${{ steps.keychain.outputs.KEYCHAIN_PATH }}" \
+            | grep -F 'Developer ID Application: keisuke miyako (Y69CWUC25B)' >/dev/null \
+            || { echo "Signing identity missing; refresh APPLE_DEVELOPER_ID_CERTIFICATE" >&2; exit 1; }
+
       - name: codesign
         id: codesign
         uses: miyako/4D/.github/actions/deployment-codesign-product@v1
         with: 
-          sign: ${{ secrets.CODESIGN_APPLE_ID }} 
+          sign: 'Developer ID Application: keisuke miyako (Y69CWUC25B)'
           apple_id: ${{ secrets.NOTARYTOOL_APPLE_ID }}         
           team_id: ${{ secrets.NOTARYTOOL_TEAM_ID }}   
           password: ${{ secrets.NOTARYTOOL_PASSWORD }}
@@ -117,6 +124,14 @@ jobs:
     permissions: write-all
     runs-on: [self-hosted, macos]
     steps:
+
+      - name: recover stale disk image mounts
+        run: |
+          set -euo pipefail
+          df -h /
+          if [ -d "/Volumes/fulgur" ]; then
+            hdiutil detach -force "/Volumes/fulgur"
+          fi
 
       - name: configure
         id: configure
@@ -163,11 +178,18 @@ jobs:
           APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
 
+      - name: verify signing identity
+        run: |
+          set -euo pipefail
+          security find-identity -v "${{ steps.keychain.outputs.KEYCHAIN_PATH }}" \
+            | grep -F 'Developer ID Application: keisuke miyako (Y69CWUC25B)' >/dev/null \
+            || { echo "Signing identity missing; refresh APPLE_DEVELOPER_ID_CERTIFICATE" >&2; exit 1; }
+
       - name: codesign
         id: codesign
         uses: miyako/4D/.github/actions/deployment-codesign-product@v1
         with: 
-          sign: ${{ secrets.CODESIGN_APPLE_ID }} 
+          sign: 'Developer ID Application: keisuke miyako (Y69CWUC25B)'
           apple_id: ${{ secrets.NOTARYTOOL_APPLE_ID }}         
           team_id: ${{ secrets.NOTARYTOOL_TEAM_ID }}   
           password: ${{ secrets.NOTARYTOOL_PASSWORD }}
@@ -191,3 +213,11 @@ jobs:
           release_name: ${{ steps.version.outputs.version }}  
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}    
+
+      - name: detach disk image mounts
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          if [ -d "/Volumes/fulgur" ]; then
+            hdiutil detach -force "/Volumes/fulgur"
+          fi
