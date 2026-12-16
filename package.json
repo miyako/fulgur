@@ -7,7 +7,7 @@
   ],
   "license": "MIT",
   "repository": "https://github.com/miyako/fulgur",
-  "version": "21.1.6",
+  "version": "21.1.7",
   "tool": {
     "platform": "macos",
     "branch": "21.x",
